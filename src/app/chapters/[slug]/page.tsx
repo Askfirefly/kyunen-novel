@@ -1,21 +1,14 @@
 import { notFound } from "next/navigation";
 import Link from "next/link";
-import { getChapterBySlug, getAdjacentChapters, getManifest } from "@/lib/chapters";
+import { getChapterBySlug, getAdjacentChapters } from "@/lib/chapters";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
-export async function generateStaticParams() {
-  const manifest = getManifest();
-  return manifest.chapters.map((ch) => ({ slug: ch.slug }));
-}
+export const dynamic = "force-dynamic";
 
 /** Custom markdown renderer for center-aligned :::center blocks */
 function MarkdownContent({ content }: { content: string }) {
-  // Strip frontmatter
-  const body = content.replace(/^---[\s\S]*?---\n*/, "");
-
-  // Split on :::center blocks
-  const parts = body.split(/(^:::(?:center)?\n[\s\S]*?\n:::$)/gm);
+  const parts = content.split(/(^:::(?:center)?\n[\s\S]*?\n:::$)/gm);
 
   return (
     <>
@@ -46,10 +39,10 @@ export default async function ChapterPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const data = getChapterBySlug(slug);
+  const data = await getChapterBySlug(slug);
   if (!data) notFound();
 
-  const { prev, next } = getAdjacentChapters(slug);
+  const { prev, next } = await getAdjacentChapters(slug);
 
   return (
     <div className="min-h-screen">

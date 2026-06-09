@@ -1,9 +1,12 @@
 export interface Chapter {
-  title: string;
+  id?: number;
   slug: string;
+  title: string;
+  content?: string;
   order: number;
   type: "prologue" | "chapter" | "epilogue" | "special";
-  file: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface Manifest {

@@ -1,9 +1,11 @@
 import Link from "next/link";
 import { getChapterGroups, getManifest } from "@/lib/chapters";
 
-export default function Home() {
-  const manifest = getManifest();
-  const groups = getChapterGroups();
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const manifest = await getManifest();
+  const groups = await getChapterGroups();
 
   return (
     <div className="min-h-screen">

@@ -1,31 +1,45 @@
-import fs from "fs";
-import path from "path";
-import { Chapter, Manifest, AdjacentChapters } from "./types";
+import { createClient } from "./supabase";
+import { Chapter, Manifest } from "./types";
 
-const contentDir = path.join(process.cwd(), "content");
+export async function getManifest(): Promise<Manifest> {
+  const supabase = await createClient();
 
-export function getManifest(): Manifest {
-  const raw = fs.readFileSync(
-    path.join(contentDir, "manifest.json"),
-    "utf-8"
-  );
-  return JSON.parse(raw);
+  const { data: chapters, error } = await supabase
+    .from("chapters")
+    .select("*")
+    .order("order", { ascending: true });
+
+  if (error) {
+    console.error("Failed to fetch chapters:", error);
+    return { title: "久三年，异乡人的救赎", subtitle: "", totalChapters: 0, chapters: [] };
+  }
+
+  return {
+    title: "久三年，异乡人的救赎",
+    subtitle: "—— 北宇治吹奏部·另一个结局 ——",
+    totalChapters: chapters.length,
+    chapters: chapters as Chapter[],
+  };
 }
 
-export function getChapterBySlug(
+export async function getChapterBySlug(
   slug: string
-): { chapter: Chapter; content: string } | null {
-  const manifest = getManifest();
-  const chapter = manifest.chapters.find((c) => c.slug === slug);
-  if (!chapter) return null;
+): Promise<{ chapter: Chapter; content: string } | null> {
+  const supabase = await createClient();
 
-  const filePath = path.join(contentDir, "chapters", chapter.file);
-  const raw = fs.readFileSync(filePath, "utf-8");
-  return { chapter, content: raw };
+  const { data, error } = await supabase
+    .from("chapters")
+    .select("*")
+    .eq("slug", slug)
+    .single();
+
+  if (error || !data) return null;
+
+  return { chapter: data as Chapter, content: data.content };
 }
 
-export function getAdjacentChapters(slug: string): AdjacentChapters {
-  const manifest = getManifest();
+export async function getAdjacentChapters(slug: string) {
+  const manifest = await getManifest();
   const idx = manifest.chapters.findIndex((c) => c.slug === slug);
   return {
     prev: idx > 0 ? manifest.chapters[idx - 1] : null,
@@ -36,12 +50,8 @@ export function getAdjacentChapters(slug: string): AdjacentChapters {
   };
 }
 
-/** Group chapters by type for the home page TOC */
-export function getChapterGroups(): {
-  label: string;
-  chapters: Chapter[];
-}[] {
-  const manifest = getManifest();
+export async function getChapterGroups() {
+  const manifest = await getManifest();
   return [
     {
       label: "正文",
@@ -54,4 +64,17 @@ export function getChapterGroups(): {
       chapters: manifest.chapters.filter((c) => c.type === "special"),
     },
   ];
+}
+
+/** Update chapter content (admin only) */
+export async function updateChapterContent(slug: string, content: string) {
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("chapters")
+    .update({ content, updated_at: new Date().toISOString() })
+    .eq("slug", slug);
+
+  if (error) throw error;
+  return true;
 }
