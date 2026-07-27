@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase";
+import { getDb } from "@/lib/db";
 
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get("x-admin-key");
@@ -12,29 +12,32 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid body" }, { status: 400 });
   }
 
-  const supabase = await createClient();
+  const db = getDb();
+  const upsert = db.prepare(
+    `INSERT INTO chapters (slug, title, content, "order", type, updated_at)
+     VALUES (?, ?, ?, ?, ?, datetime('now'))
+     ON CONFLICT(slug) DO UPDATE SET
+       title = excluded.title,
+       content = excluded.content,
+       "order" = excluded."order",
+       type = excluded.type,
+       updated_at = datetime('now')`
+  );
 
   const results: { slug: string; status: string; error?: string }[] = [];
 
-  for (const ch of chapters) {
-    const { error } = await supabase.from("chapters").upsert(
-      {
-        slug: ch.slug,
-        title: ch.title,
-        content: ch.content,
-        order: ch.order,
-        type: ch.type,
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: "slug" }
-    );
+  const runAll = db.transaction(() => {
+    for (const ch of chapters) {
+      try {
+        upsert.run(ch.slug, ch.title, ch.content, ch.order, ch.type);
+        results.push({ slug: ch.slug, status: "ok" });
+      } catch (e: any) {
+        results.push({ slug: ch.slug, status: "error", error: e.message });
+      }
+    }
+  });
 
-    results.push({
-      slug: ch.slug,
-      status: error ? "error" : "ok",
-      error: error?.message,
-    });
-  }
+  runAll();
 
   return NextResponse.json({ results });
 }

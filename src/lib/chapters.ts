@@ -1,41 +1,30 @@
-import { createClient } from "./supabase";
+import { getDb } from "./db";
 import { Chapter, Manifest } from "./types";
 
 export async function getManifest(): Promise<Manifest> {
-  const supabase = await createClient();
-
-  const { data: chapters, error } = await supabase
-    .from("chapters")
-    .select("*")
-    .order("order", { ascending: true });
-
-  if (error) {
-    console.error("Failed to fetch chapters:", error);
-    return { title: "久三年，异乡人的救赎", subtitle: "", totalChapters: 0, chapters: [] };
-  }
+  const db = getDb();
+  const chapters = db
+    .prepare("SELECT * FROM chapters ORDER BY \"order\" ASC")
+    .all() as Chapter[];
 
   return {
     title: "久三年，异乡人的救赎",
     subtitle: "—— 北宇治吹奏部·另一个结局 ——",
     totalChapters: chapters.length,
-    chapters: chapters as Chapter[],
+    chapters,
   };
 }
 
 export async function getChapterBySlug(
   slug: string
 ): Promise<{ chapter: Chapter; content: string } | null> {
-  const supabase = await createClient();
+  const db = getDb();
+  const row = db
+    .prepare("SELECT * FROM chapters WHERE slug = ?")
+    .get(slug) as Chapter | undefined;
 
-  const { data, error } = await supabase
-    .from("chapters")
-    .select("*")
-    .eq("slug", slug)
-    .single();
-
-  if (error || !data) return null;
-
-  return { chapter: data as Chapter, content: data.content };
+  if (!row) return null;
+  return { chapter: row, content: row.content || "" };
 }
 
 export async function getAdjacentChapters(slug: string) {
@@ -68,14 +57,10 @@ export async function getChapterGroups() {
 
 /** Update chapter content (admin only) */
 export async function updateChapterContent(slug: string, content: string) {
-  const supabase = await createClient();
-
-  const { error } = await supabase
-    .from("chapters")
-    .update({ content, updated_at: new Date().toISOString() })
-    .eq("slug", slug);
-
-  if (error) throw error;
+  const db = getDb();
+  db.prepare(
+    "UPDATE chapters SET content = ?, updated_at = datetime('now') WHERE slug = ?"
+  ).run(content, slug);
   return true;
 }
 
@@ -87,20 +72,10 @@ export async function createChapter(chapter: {
   order: number;
   type: string;
 }) {
-  const supabase = await createClient();
-
-  const { error } = await supabase
-    .from("chapters")
-    .insert({
-      slug: chapter.slug,
-      title: chapter.title,
-      content: chapter.content,
-      order: chapter.order,
-      type: chapter.type,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-    });
-
-  if (error) throw error;
+  const db = getDb();
+  db.prepare(
+    `INSERT INTO chapters (slug, title, content, "order", type, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, datetime('now'), datetime('now'))`
+  ).run(chapter.slug, chapter.title, chapter.content, chapter.order, chapter.type);
   return true;
 }

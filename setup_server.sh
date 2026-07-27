@@ -2,16 +2,15 @@
 set -e
 echo "=== 1. Install Node.js 20 ==="
 curl -fsSL https://deb.nodesource.com/setup_20.x | bash -
-apt-get install -y nodejs git nginx
+apt-get install -y nodejs git nginx build-essential python3
 echo "=== 2. Clone project ==="
 cd /opt
 git clone https://github.com/Askfirefly/kyunen-novel.git
 cd kyunen-novel
 echo "=== 3. Configure env ==="
 cat > .env.local << 'ENVEOF'
-NEXT_PUBLIC_SUPABASE_URL=https://uudfrhqilaomjtfmpsvn.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_H_if8CDyqB7dy4EZAWicGw_w7s3oE3G
-ADMIN_PASSWORD=yuanshang1314
+ADMIN_PASSWORD=change-me-to-a-long-random-string
+DATABASE_PATH=/opt/kyunen-novel/data/kyunen.db
 ENVEOF
 echo "=== 4. Build ==="
 npm install
