@@ -78,3 +78,29 @@ export async function updateChapterContent(slug: string, content: string) {
   if (error) throw error;
   return true;
 }
+
+/** Create a new chapter */
+export async function createChapter(chapter: {
+  slug: string;
+  title: string;
+  content: string;
+  order: number;
+  type: string;
+}) {
+  const supabase = await createClient();
+
+  const { error } = await supabase
+    .from("chapters")
+    .insert({
+      slug: chapter.slug,
+      title: chapter.title,
+      content: chapter.content,
+      order: chapter.order,
+      type: chapter.type,
+      created_at: new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    });
+
+  if (error) throw error;
+  return true;
+}

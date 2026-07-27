@@ -6,24 +6,31 @@
   --color-surface: var(--surface);
   --color-border: var(--border);
   --color-muted: var(--muted);
+  --color-accent: var(--accent);
   --font-serif: "SimSun", "STSong", "Noto Serif SC", "Source Han Serif SC", Georgia, serif;
   --font-sans: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", "Source Han Sans SC", system-ui, sans-serif;
 }
 
 :root {
-  --background: #fefcf6;
-  --foreground: #1a1a1a;
-  --surface: #f9f6ed;
-  --border: #e0d8c8;
-  --muted: #8c8c7c;
+  --background: #fdfbf7;
+  --foreground: #1c1c1c;
+  --surface: #f7f3e9;
+  --border: #e0d8c4;
+  --muted: #9b9689;
+  --accent: #b8462e;
 }
 
 .dark {
-  --background: #0d0d0d;
-  --foreground: #e8e4dc;
-  --surface: #141414;
-  --border: #2a2a2a;
-  --muted: #6b6b6b;
+  --background: #121212;
+  --foreground: #e4dfd3;
+  --surface: #1a1a1a;
+  --border: #2a2824;
+  --muted: #73706a;
+  --accent: #d4705a;
+}
+
+* {
+  transition: background-color 0.3s ease, border-color 0.3s ease, color 0.15s ease;
 }
 
 body {
@@ -33,50 +40,153 @@ body {
   font-size: 1.125rem;
   line-height: 2;
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-/* ── prose / chapter content ─────────────────────────────────── */
+/* ── Reading progress bar ────────────────────────────────────── */
+.reading-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--accent);
+  z-index: 100;
+  transition: width 0.1s linear;
+  border-radius: 0 2px 2px 0;
+}
+
+/* ── Prose / chapter content ──────────────────────────────────── */
 .prose {
   max-width: 42rem;
   margin: 0 auto;
 }
 
 .prose h1 {
-  font-size: 1.75rem;
+  font-size: 1.875rem;
   font-weight: 700;
   text-align: center;
-  margin: 2.5rem 0 2rem;
-  letter-spacing: 0.05em;
+  margin: 3rem 0 2.5rem;
+  letter-spacing: 0.08em;
+  line-height: 1.5;
 }
 
 .prose h3 {
   font-size: 1.2rem;
   font-weight: 700;
   margin: 2rem 0 1rem;
+  color: var(--accent);
 }
 
 .prose p {
   text-indent: 2em;
-  margin: 0.5rem 0;
+  margin: 0.75rem 0;
 }
 
-/* center-aligned blocks */
-.prose .center-block {
+.prose strong {
+  font-weight: 700;
+}
+
+.center-block {
   text-align: center;
   text-indent: 0;
   margin: 1.5rem 0;
   font-weight: 500;
 }
 
-/* navigation UI uses sans-serif */
+/* ── Navigation ───────────────────────────────────────────────── */
 nav,
 nav *,
 .chapter-nav,
-.sidebar {
+.font-sans {
   font-family: var(--font-sans);
 }
 
-/* ── scrollbar ────────────────────────────────────────────────── */
+/* ── Chapter list cards ───────────────────────────────────────── */
+.chapter-card {
+  position: relative;
+  overflow: hidden;
+}
+
+.chapter-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  opacity: 0;
+  border-radius: 0 3px 3px 0;
+  transition: opacity 0.2s ease;
+}
+
+.chapter-card:hover::before {
+  opacity: 1;
+}
+
+/* ── Hero decoration ──────────────────────────────────────────── */
+.hero-line {
+  width: 40px;
+  height: 2px;
+  background: var(--accent);
+  opacity: 0.5;
+  margin: 0 auto;
+  border-radius: 1px;
+}
+
+/* ── Back to top button ───────────────────────────────────────── */
+.back-to-top {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  transform: translateY(10px);
+  transition: opacity 0.3s ease, transform 0.3s ease;
+  z-index: 50;
+  font-size: 1.2rem;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+}
+
+.back-to-top.visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+.back-to-top:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* ── Theme toggle ─────────────────────────────────────────────── */
+.theme-toggle {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--border);
+  background: transparent;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 1rem;
+  transition: all 0.2s ease;
+}
+
+.theme-toggle:hover {
+  border-color: var(--accent);
+  background: var(--surface);
+}
+
+/* ── Scrollbar ────────────────────────────────────────────────── */
 ::-webkit-scrollbar {
   width: 6px;
 }
@@ -88,13 +198,60 @@ nav *,
   border-radius: 3px;
 }
 
-/* ── responsive ───────────────────────────────────────────────── */
+/* ── Print ────────────────────────────────────────────────────── */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  .reading-progress {
+    display: none;
+  }
+}
+
+/* ── Responsive ───────────────────────────────────────────────── */
 @media (max-width: 640px) {
   body {
     font-size: 1rem;
     line-height: 1.85;
   }
   .prose h1 {
-    font-size: 1.4rem;
+    font-size: 1.5rem;
   }
+  .back-to-top {
+    bottom: 1rem;
+    right: 1rem;
+    width: 36px;
+    height: 36px;
+  }
+}
+
+/* ── Markdown inline styles ───────────────────────────────────── */
+.prose em {
+  font-style: italic;
+}
+.prose del {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+.prose blockquote {
+  border-left: 3px solid var(--accent);
+  margin: 1rem 0;
+  padding: 0.5rem 1rem;
+  color: var(--muted);
+  font-style: italic;
+}
+.prose hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 2rem 0;
+  text-align: center;
+}
+.prose hr::after {
+  content: "＊ ＊ ＊";
+  position: relative;
+  top: -0.75rem;
+  background: var(--background);
+  padding: 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.8rem;
 }
